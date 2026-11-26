@@ -74,6 +74,20 @@ a{color:#c1d4b9}
 @media(max-width:620px){.nav{padding:14px 16px}nav{gap:12px;justify-content:flex-start;overflow-x:auto;white-space:nowrap}.hero{padding-top:35px}.section{margin-top:36px}}
 
 
+
+/* Album multi-photo picker */
+.album-add-photos{display:inline-flex;align-items:center;gap:8px;margin:4px 0 2px;padding:11px 17px}
+.photo-thumb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,112px));gap:10px;margin-top:14px}
+.photo-thumb{position:relative;display:block;width:100%;aspect-ratio:1/1;padding:0;border:1px solid #435447;border-radius:12px;overflow:hidden;background:#18211b}
+.photo-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.photo-thumb-remove{position:absolute;top:5px;right:5px;width:25px;height:25px;min-width:25px;padding:0;display:grid;place-items:center;border:1px solid #ffffff88;border-radius:50%;background:#111d;color:#fff;font-size:17px;line-height:1;box-shadow:0 2px 8px #0008}
+.photo-thumb-remove:hover{background:#a33e43;transform:none}
+@media(max-width:620px){
+ .photo-thumb-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+ .photo-thumb-remove{width:27px;height:27px;min-width:27px}
+ .album-add-photos{width:100%;justify-content:center}
+}
+
 /* Community interactions */
 .interaction-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 .interaction-tools button{padding:8px 13px;font-size:13px}
@@ -211,7 +225,7 @@ body #moreMenu.more-menu:not(.hidden){transform:translateX(0);visibility:visible
 <section id="friendsFeed" data-page="friends" class="page-section section hidden"><div class="eyebrow">Just for you</div><h2>From your close friends</h2><p class="sub">Posts people have shared with you as a close friend.</p><div id="friendsGrid" class="grid"></div></section>
 <section id="records" data-page="records" class="page-section section"><div class="eyebrow">Voices worth keeping</div><h2>Records</h2><p class="sub">Voice recordings appear here by title. Open one to listen. Guest recordings are public after approval.</p><div id="recordComposer" class="panel"><label for="recordTitle">Recording title</label><input id="recordTitle" maxlength="100" placeholder="A little thought from today"><div id="recordVisibilityWrap"><label for="recordVisibility">Who can listen?</label><select id="recordVisibility"><option value="public">Public — after approval</option><option value="friends">Close friends — after approval</option><option value="private">Private — only you</option><option value="locked">Lock — password required</option></select></div><div id="recordLockPasswordWrap" class="hidden"><label for="recordLockPassword">Lock password</label><input id="recordLockPassword" type="password" minlength="4" maxlength="128" autocomplete="new-password" placeholder="Choose a password"><p class="muted" style="font-size:12px">The recording title stays visible. Listening requires this password.</p></div><div class="actions"><button id="startRecording" type="button"><span aria-hidden="true">●</span> Start recording</button><button id="pauseRecording" type="button" class="secondary" disabled>Pause</button><button id="resumeRecording" type="button" class="secondary hidden" disabled>Resume</button><button id="stopRecording" type="button" class="secondary" disabled>Stop</button></div><p id="recordTimer" class="muted">Maximum 10 minutes per recording.</p><p id="recordHint" class="muted" style="font-size:13px">Your browser will ask for microphone permission when you start.</p><button id="saveRecording" type="button" disabled>Submit recording for review</button></div><div id="recordsGrid" class="read-list"><p class="muted">No approved voice records yet.</p></div></section>
 <section id="share" data-page="share" class="page-section section"><div class="eyebrow">Add to the collection</div><h2>Share a moment</h2><p class="sub">Create a name-only profile to share memories and manage your personal space. Public submissions are reviewed before they appear.</p>
-<div id="submitPanel" class="panel"><div class="row"><div><label for="kind">What are you sharing?</label><select id="kind"><option value="memory">Photo album</option><option value="diary">Diary entry</option></select></div><div><label for="title">Title</label><input id="title" maxlength="100" placeholder="Give this moment a title"></div></div><label for="body">Your words</label><textarea id="body" maxlength="10000" placeholder="What would you like people to know?"></textarea><div id="photoField"><label for="photo">Photos (JPG, PNG or WebP, up to 20)</label><input id="photo" type="file" multiple accept="image/jpeg,image/png,image/webp"><div id="photoPreview" class="thumbs"></div><p class="muted" style="font-size:13px;margin:8px 0 0">Large photos are automatically resized before upload.</p></div><div id="visibilityWrap"><label for="visibility">Who can read this?</label><select id="visibility"><option value="public">Public — after approval</option><option value="friends">Close friends — after approval</option><option value="private">Private — only you</option><option value="locked">Lock — password required</option></select></div><div id="postLockPasswordWrap" class="hidden"><label for="postLockPassword">Lock password</label><input id="postLockPassword" type="password" minlength="4" maxlength="128" autocomplete="new-password" placeholder="Choose a password"><p class="muted" style="font-size:12px">The title stays visible. The words and photos require this password.</p></div><div class="actions"><button id="submitPost">Submit for review</button><button id="signOut" class="secondary hidden">Sign out</button></div><p class="muted" id="profileLine"></p></div></section>
+<div id="submitPanel" class="panel"><div class="row"><div><label for="kind">What are you sharing?</label><select id="kind"><option value="memory">Photo album</option><option value="diary">Diary entry</option></select></div><div><label for="title">Title</label><input id="title" maxlength="100" placeholder="Give this moment a title"></div></div><label for="body">Your words</label><textarea id="body" maxlength="10000" placeholder="What would you like people to know?"></textarea><div id="photoField"><label>Album photos (JPG, PNG or WebP, up to 20)</label><input id="photo" class="hidden" type="file" multiple accept="image/jpeg,image/png,image/webp"><button id="addAlbumPhotos" type="button" class="secondary album-add-photos">＋ Add Photos</button><div id="photoPreview" class="photo-thumb-grid" aria-live="polite"></div><p class="muted" style="font-size:13px;margin:8px 0 0">Choose one or multiple photos. You can add more at any time or remove individual photos before submitting. Large photos are automatically resized before upload.</p></div><div id="visibilityWrap"><label for="visibility">Who can read this?</label><select id="visibility"><option value="public">Public — after approval</option><option value="friends">Close friends — after approval</option><option value="private">Private — only you</option><option value="locked">Lock — password required</option></select></div><div id="postLockPasswordWrap" class="hidden"><label for="postLockPassword">Lock password</label><input id="postLockPassword" type="password" minlength="4" maxlength="128" autocomplete="new-password" placeholder="Choose a password"><p class="muted" style="font-size:12px">The title stays visible. The words and photos require this password.</p></div><div class="actions"><button id="submitPost">Submit for review</button><button id="signOut" class="secondary hidden">Sign out</button></div><p class="muted" id="profileLine"></p></div></section>
 <section id="messages" data-page="messages" class="page-section section chat-page">
  <div class="chat-heading"><div><div class="chat-kicker">YOUR PRIVATE CORNER</div><h2>Messages</h2><p>Little conversations, just between you and them.</p></div><div class="chat-status"><i></i> private chats</div></div>
  <div class="chat-shell">
@@ -562,11 +576,49 @@ async function prepareImage(file){
 }
 $("visibility").addEventListener("change",()=>{$("postLockPasswordWrap").classList.toggle("hidden",$("visibility").value!=="locked");});
 $("recordVisibility").addEventListener("change",()=>{$("recordLockPasswordWrap").classList.toggle("hidden",$("recordVisibility").value!=="locked");});
+// Album picker keeps previously selected files when the user adds more.
+let selectedAlbumPhotos=[];
+function syncAlbumPhotoInput(){
+ const transfer=new DataTransfer();
+ selectedAlbumPhotos.forEach(file=>transfer.items.add(file));
+ $("photo").files=transfer.files;
+}
+function renderAlbumPhotoPreviews(){
+ const box=$("photoPreview");
+ box.innerHTML="";
+ selectedAlbumPhotos.forEach((file,index)=>{
+  const tile=document.createElement("div");
+  tile.className="photo-thumb";
+  const img=document.createElement("img");
+  img.alt="Selected album photo "+(index+1);
+  const previewUrl=URL.createObjectURL(file);
+  img.src=previewUrl;
+  img.onload=()=>URL.revokeObjectURL(previewUrl);
+  const remove=document.createElement("button");
+  remove.type="button";
+  remove.className="photo-thumb-remove";
+  remove.textContent="×";
+  remove.setAttribute("aria-label","Remove photo "+(index+1));
+  remove.title="Remove this photo";
+  remove.onclick=()=>{
+   selectedAlbumPhotos.splice(index,1);
+   syncAlbumPhotoInput();
+   renderAlbumPhotoPreviews();
+  };
+  tile.append(img,remove);
+  box.appendChild(tile);
+ });
+}
+$("addAlbumPhotos").onclick=()=>$("photo").click();
 $("photo").onchange=()=>{
- const box=$("photoPreview");box.innerHTML="";
- const files=[...$("photo").files];
- if(files.length>MAX_PHOTOS)notice("You can add up to "+MAX_PHOTOS+" photos per post, so only the first "+MAX_PHOTOS+" will be used.",true);
- files.slice(0,MAX_PHOTOS).forEach(f=>{const i=document.createElement("img");i.alt="";i.src=URL.createObjectURL(f);i.onload=()=>URL.revokeObjectURL(i.src);box.appendChild(i);});
+ const incoming=[...$("photo").files];
+ $("photo").value="";
+ if(!incoming.length)return;
+ const remaining=MAX_PHOTOS-selectedAlbumPhotos.length;
+ if(incoming.length>remaining)notice("You can add up to "+MAX_PHOTOS+" photos per album. Only "+Math.max(0,remaining)+" more can be added.",true);
+ selectedAlbumPhotos.push(...incoming.slice(0,Math.max(0,remaining)));
+ syncAlbumPhotoInput();
+ renderAlbumPhotoPreviews();
 };
 $("submitPost").onclick=async()=>{
  if(!currentProfile?.display_name)return notice("Enter your name on the homepage before sharing.",true);
@@ -594,7 +646,7 @@ $("submitPost").onclick=async()=>{
    if(lockErr||locked?.error){await client.from("posts").delete().eq("id",created.id);throw new Error(locked?.error||lockErr?.message||"Could not secure the locked album.");}
   }
   uploaded.length=0;
-  $("title").value="";$("body").value="";$("photo").value="";$("photoPreview").innerHTML="";$("postLockPassword").value="";$("visibility").value="public";$("postLockPasswordWrap").classList.add("hidden");
+  $("title").value="";$("body").value="";selectedAlbumPhotos=[];$("photo").value="";$("photoPreview").innerHTML="";$("postLockPassword").value="";$("visibility").value="public";$("postLockPasswordWrap").classList.add("hidden");
   notice(visibility==="private"?"Your private entry has been saved.":visibility==="locked"?"Your locked entry has been saved.":"Thanks! Your post is waiting for the site owner's approval.");
   await refresh();
  }catch(e){
