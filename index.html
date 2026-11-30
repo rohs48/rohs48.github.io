@@ -210,7 +210,16 @@ body #moreMenu.more-menu:not(.hidden){transform:translateX(0);visibility:visible
   #notificationWrap{flex:none}
 }
 
-</style>
+
+/* Comment ownership actions: long-press on touch, double-click on desktop */
+.comment-item{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;transition:border-color .16s ease,background .16s ease;touch-action:pan-y;-webkit-touch-callout:none}
+.comment-item.actions-open{border-color:#789879;background:#243328;box-shadow:0 0 0 2px #78987933}
+.comment-copy{min-width:0;flex:1}
+.comment-delete{display:none;flex:none;padding:7px 12px!important;font-size:12px!important;background:#713c3d!important;border:1px solid #a85d5e!important;color:#fff!important}
+.comment-item.actions-open .comment-delete{display:inline-flex;align-items:center;justify-content:center}
+.comment-gesture-hint{font-size:11px;margin:9px 0 0}
+@media(max-width:620px){.comment-item{gap:8px;padding:11px}.comment-delete{padding:8px 11px!important}}
+\n</style>
 </head>
 <body>
 <header><div class="nav"><div class="brand">rohs48.</div><nav aria-label="Main navigation"><a href="#home">Home</a><a href="#memories">Albums</a><a href="#diary">Diaries</a><a href="#records">Records</a><a href="#messages">Chats</a><a href="#posts">Posts</a></nav><div class="more-wrap"><button id="moreMenuBtn" class="secondary" type="button" aria-expanded="false" aria-controls="moreMenu">More ☰</button></div><button id="accountBtn" class="secondary">Create profile</button><div class="bell-wrap hidden" id="notificationWrap"><button type="button" id="notificationBell" class="secondary bell-btn" aria-label="Notifications" title="Notifications">🔔<span id="notificationCount" class="bell-count hidden">0</span></button><div id="notificationPanel" class="notification-panel hidden"><div class="notification-head"><h3>Notifications</h3><button id="clearNotifications" type="button" class="secondary">Clear all</button></div><div id="notificationList"></div></div></div></div></header>
@@ -312,7 +321,7 @@ async function openVoiceWithUnlock(r,owner=false){
  }
  openVoiceReading(r,await signedVoice(r.audio_path),owner);
 }
-function card(p,url="",badge=""){return `<article class="card">${gallery(url,p.title)}<div class="card-body">${badge?`<span class="badge">${esc(badge)}</span>`:""}<div class="meta">${esc(p.kind)} · ${new Date(p.created_at).toLocaleDateString()}</div><h3>${esc(p.title||"Untitled")}</h3><p>${esc(p.body||"")}</p><div class="meta">by ${esc(p.display_name||"rohs member")}</div><div class="interaction-tools"><button type="button" class="like-btn" data-like-type="post" data-like-id="${esc(p.id)}">♡ Like <span class="like-count">…</span></button><button type="button" class="secondary" data-open-post="${esc(p.id)}">Open album & comments</button></div></div></article>`;}
+function card(p,url="",badge=""){return `<article class="card">${gallery(url,p.title)}<div class="card-body">${badge?`<span class="badge">${esc(badge)}</span>`:""}<div class="meta">${esc(p.kind)} · ${new Date(p.created_at).toLocaleDateString()}</div><h3>${esc(p.title||"Untitled")}</h3><p>${esc(p.body||"")}</p><div class="meta">by ${esc(p.display_name||"rohs member")}</div><div class="interaction-tools"><button type="button" class="like-btn" data-like-type="post" data-like-id="${esc(p.id)}">♡ Like <span class="like-count">…</span></button><button type="button" class="secondary" data-open-post="${esc(p.id)}">Open & comments</button></div></div></article>`;}
 function openReading(p,images=[]){
  $("readingDate").textContent=new Date(p.created_at).toLocaleDateString();
  $("readingTitle").textContent=p.title||"Untitled";
@@ -349,14 +358,80 @@ function visitorKey(){let k=localStorage.getItem("rohs_visitor_key");if(!k){k=cr
 async function likeState(type,id){const {data,error}=await client.rpc("rohs_like_state",{p_target_type:type,p_target_id:id,p_actor_key:visitorKey()});if(error)throw error;return data?.[0]||data||{like_count:0,liked:false};}
 async function refreshLikeButton(btn){if(!btn||!client)return;try{const d=await likeState(btn.dataset.likeType,btn.dataset.likeId);btn.classList.toggle("liked",!!d.liked);btn.innerHTML=`${d.liked?"♥ Liked":"♡ Like"} <span class="like-count">${Number(d.like_count||0)}</span>`;}catch(e){btn.querySelector(".like-count")?.replaceChildren(document.createTextNode("—"));}}
 async function toggleLike(btn){if(!client)return;btn.disabled=true;try{const {data,error}=await client.rpc("rohs_toggle_like",{p_target_type:btn.dataset.likeType,p_target_id:btn.dataset.likeId,p_actor_key:visitorKey()});if(error)throw error;await refreshLikeButton(btn);}catch(e){notice(e.message||"Could not update like.",true);}finally{btn.disabled=false;}}
-async function mountPostInteractions(p){const box=$("readingInteractions");if(p.visibility!=="public"||p.status!=="approved"){box.innerHTML="";return;}box.innerHTML=`<div class="interaction-panel"><div class="interaction-tools"><button type="button" class="like-btn" data-like-type="post" data-like-id="${esc(p.id)}">♡ Like <span class="like-count">…</span></button></div>${p.kind==="memory"?`<div class="interaction-panel"><h3>Album comments</h3><div class="comment-list" id="albumComments"><p class="muted">Loading comments…</p></div><label for="commentName">Your name</label><input id="commentName" maxlength="60" placeholder="Display name" value="${esc(currentUser?.user_metadata?.display_name||"")}"><label for="commentBody">Add a comment</label><textarea id="commentBody" maxlength="2000" placeholder="Write something kind..."></textarea><button id="postComment" type="button">Post comment</button></div>`:""}</div>`;
+async function mountPostInteractions(p){
+ const box=$("readingInteractions");
+ if(p.visibility!=="public"||p.status!=="approved"){box.innerHTML="";return;}
+ const heading=p.kind==="diary"?"Diary comments":"Album comments";
+ box.innerHTML=`<div class="interaction-panel"><div class="interaction-tools"><button type="button" class="like-btn" data-like-type="post" data-like-id="${esc(p.id)}">♡ Like <span class="like-count">…</span></button></div><div class="interaction-panel"><h3>${heading}</h3><div class="comment-list" id="postComments" aria-live="polite"><p class="muted">Loading comments…</p></div><label for="commentName">Your name</label><input id="commentName" maxlength="60" placeholder="Display name" value="${esc(currentProfile?.display_name||currentUser?.user_metadata?.display_name||"")}"><label for="commentBody">Add a comment</label><textarea id="commentBody" maxlength="2000" placeholder="Write something kind..."></textarea><button id="postComment" type="button">Post comment</button><p class="muted comment-gesture-hint">To manage your comment: long-press on mobile or double-click on a computer.</p></div></div>`;
  const like=box.querySelector(".like-btn");await refreshLikeButton(like);
- if(p.kind==="memory"){await loadAlbumComments(p.id);$("postComment").onclick=()=>submitAlbumComment(p.id);}
+ await loadPostComments(p.id);
+ $("postComment").onclick=()=>submitPostComment(p.id);
+}
+async function loadPostComments(postId){
+ const box=$("postComments");if(!box)return;
+ box.dataset.postId=postId;
+ const {data,error}=await client.from("rohs_album_comments").select("id,user_id,display_name,body,created_at").eq("post_id",postId).order("created_at",{ascending:true}).limit(100);
+ if(error){box.innerHTML='<p class="muted">Comments are not available right now. Please try again later.</p>';return;}
+ box.innerHTML=(data||[]).map(c=>{
+  const canDelete=!!currentUser&&(c.user_id===currentUser.id||isAdmin);
+  return `<article class="comment-item" data-comment-id="${esc(c.id)}"><div class="comment-copy"><strong>${esc(c.display_name||"Guest")}</strong><small class="muted"> · ${new Date(c.created_at).toLocaleString()}</small><p>${esc(c.body)}</p></div>${canDelete?`<button type="button" class="comment-delete secondary" data-comment-delete="${esc(c.id)}" aria-label="Delete comment">Delete</button>`:""}</article>`;
+ }).join("")||'<p class="muted">No comments yet. Start the conversation.</p>';
+}
+async function submitPostComment(postId){
+ if(!currentUser)return notice("Your session is unavailable. Refresh and try again.",true);
+ const name=$("commentName").value.trim()||currentProfile?.display_name||"Guest",body=$("commentBody").value.trim();
+ if(!body)return notice("Write a comment first.",true);
+ const {error}=await client.from("rohs_album_comments").insert({post_id:postId,user_id:currentUser.id,actor_key:visitorKey(),display_name:name.slice(0,60),body:body.slice(0,2000)});
+ if(error)return notice(error.message,true);
+ $("commentBody").value="";await loadPostComments(postId);notice("Comment posted.");
+}
+async function deletePostComment(commentId){
+ if(!currentUser)return notice("Your session is unavailable. Refresh and try again.",true);
+ if(!confirm("Delete this comment for everyone? This cannot be undone."))return;
+ let query=client.from("rohs_album_comments").delete().eq("id",commentId);
+ if(!isAdmin)query=query.eq("user_id",currentUser.id);
+ const {data,error}=await query.select("id");
+ if(error)return notice(error.message||"Could not delete this comment.",true);
+ if(!data?.length)return notice("You can only delete your own comments.",true);
+ const postId=$("postComments")?.dataset.postId;
+ if(postId)await loadPostComments(postId);
+ notice("Comment deleted.");
 }
 async function mountVoiceInteractions(r){const box=$("readingInteractions");if(r.visibility!=="public"||r.status!=="approved"){box.innerHTML="";return;}box.innerHTML=`<div class="interaction-panel"><div class="interaction-tools"><button type="button" class="like-btn" data-like-type="voice" data-like-id="${esc(r.id)}">♡ Like <span class="like-count">…</span></button></div></div>`;await refreshLikeButton(box.querySelector(".like-btn"));}
 async function loadAlbumComments(postId){const box=$("albumComments");if(!box)return;const {data,error}=await client.from("rohs_album_comments").select("id,display_name,body,created_at").eq("post_id",postId).order("created_at",{ascending:true}).limit(100);if(error){box.innerHTML='<p class="muted">Comments are not available yet. Run the community SQL migration.</p>';return;}box.innerHTML=(data||[]).map(c=>`<article class="comment-item"><strong>${esc(c.display_name||"Guest")}</strong><small class="muted"> · ${new Date(c.created_at).toLocaleString()}</small><p>${esc(c.body)}</p></article>`).join("")||'<p class="muted">No comments yet. Start the conversation.</p>';}
 async function submitAlbumComment(postId){const name=$("commentName").value.trim()||"Guest",body=$("commentBody").value.trim();if(!body)return notice("Write a comment first.",true);const {error}=await client.from("rohs_album_comments").insert({post_id:postId,user_id:currentUser?.id||null,actor_key:visitorKey(),display_name:name.slice(0,60),body:body.slice(0,2000)});if(error)return notice(error.message,true);$("commentBody").value="";await loadAlbumComments(postId);notice("Comment posted.");}
 document.addEventListener("click",e=>{const like=e.target.closest("[data-like-type]");if(like){toggleLike(like);return;}const open=e.target.closest("[data-open-post]");if(open){const item=publicPostCache.get(open.dataset.openPost);if(item)openPostWithUnlock(item.post);}});
+document.addEventListener("click",e=>{
+ const del=e.target.closest("[data-comment-delete]");
+ if(del){e.preventDefault();e.stopPropagation();deletePostComment(del.dataset.commentDelete);return;}
+ if(!e.target.closest(".comment-item"))document.querySelectorAll(".comment-item.actions-open").forEach(x=>x.classList.remove("actions-open"));
+});
+let commentHoldTimer=null,commentHoldStart=null;
+document.addEventListener("pointerdown",e=>{
+ const item=e.target.closest(".comment-item");
+ if(!item||e.pointerType!=="touch"||e.target.closest("button"))return;
+ commentHoldStart={x:e.clientX,y:e.clientY};
+ clearTimeout(commentHoldTimer);
+ commentHoldTimer=setTimeout(()=>{
+  document.querySelectorAll(".comment-item.actions-open").forEach(x=>x.classList.remove("actions-open"));
+  item.classList.add("actions-open");commentHoldTimer=null;
+ },550);
+});
+document.addEventListener("pointermove",e=>{
+ if(!commentHoldTimer||!commentHoldStart)return;
+ if(Math.hypot(e.clientX-commentHoldStart.x,e.clientY-commentHoldStart.y)>12){clearTimeout(commentHoldTimer);commentHoldTimer=null;commentHoldStart=null;}
+},{passive:true});
+["pointerup","pointercancel","pointerleave"].forEach(type=>document.addEventListener(type,()=>{
+ if(commentHoldTimer){clearTimeout(commentHoldTimer);commentHoldTimer=null;}
+ commentHoldStart=null;
+}));
+document.addEventListener("dblclick",e=>{
+ const item=e.target.closest(".comment-item");if(!item)return;
+ e.preventDefault();
+ document.querySelectorAll(".comment-item.actions-open").forEach(x=>{if(x!==item)x.classList.remove("actions-open");});
+ item.classList.toggle("actions-open");
+});
+document.addEventListener("contextmenu",e=>{if(e.target.closest(".comment-item"))e.preventDefault();});
 async function hydrateLikeButtons(root=document){for(const b of root.querySelectorAll(".like-btn"))refreshLikeButton(b);}
 
 async function loadPublic(){
