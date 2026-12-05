@@ -489,7 +489,7 @@ async function refresh(){
  await loadPublic();
   await loadPostsFeed();
   await loadRecords();
-  await loadCreatorAbout();if(currentUser&&currentProfile?.display_name){await loadChatConversations();await loadMemberDirectory();await loadOnThisDay();await loadCollaborativeAlbums();}else{$("chatConversationList").innerHTML="<div class='chat-empty-side'>Enter your name on the homepage to start a chat.</div>";}
+  await loadCreatorAbout();if(currentUser&&currentProfile?.display_name){await loadChatConversations();await loadMemberDirectory();await loadOnThisDay();}else{$("chatConversationList").innerHTML="<div class='chat-empty-side'>Enter your name on the homepage to start a chat.</div>";}
  showRoute();
 }
 function statusLabel(p){
